@@ -1,0 +1,2432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Packaging Inventory</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Marcellus&family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap');
+
+:root{
+  /* Portal theme — blue on white, shared with the other GKJ dashboards.
+     Variable names are unchanged so every existing rule still applies. */
+  --bg:#F5F6F8;
+  --surface:#FFFFFF;
+  --surface-2:#EEF2F7;
+  --ink:#1D2430;
+  --muted:#69707C;
+  --maroon:#123C6B;
+  --maroon-dark:#0D2D52;
+  --gold:#3B7EC4;
+  --good:#2E7D52;
+  --good-bg:#E6F0EA;
+  --warn:#B5761D;
+  --warn-bg:#F7EFDC;
+  --bad:#9B3A2F;
+  --bad-bg:#FBECEA;
+  --line:rgba(18,60,107,0.16);
+}
+
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+  font-family:'Hanken Grotesk',system-ui,sans-serif;
+  padding:28px 20px 60px;
+}
+
+.wrap{max-width:1000px;margin:0 auto;}
+
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:16px;
+  flex-wrap:wrap;
+  margin-bottom:22px;
+  border-bottom:2px solid var(--maroon);
+  padding-bottom:16px;
+}
+.title-block h1{
+  font-family:Marcellus,Georgia,serif;
+  font-weight:400;
+  font-size:clamp(28px,4vw,40px);
+  margin:0 0 4px;
+  color:var(--maroon-dark);
+  letter-spacing:-0.01em;
+}
+.title-block p{margin:0;color:var(--muted);font-size:14px;}
+.data-note{
+  font-size:12px;
+  color:var(--muted);
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  padding:6px 10px;
+  border-radius:6px;
+  max-width:260px;
+}
+
+.layout{
+  display:grid;
+  grid-template-columns:230px 1fr;
+  gap:22px;
+  align-items:start;
+}
+/* ── Connecting overlay ── */
+.conn-overlay{
+  position:fixed;inset:0;z-index:9000;
+  display:flex;align-items:center;justify-content:center;padding:24px;
+  background:rgba(13,45,82,0.32);backdrop-filter:blur(6px);
+}
+.conn-overlay.hidden{display:none;}
+.conn-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 20px 50px -18px rgba(18,42,70,.40);
+  padding:30px 34px 26px;width:100%;max-width:340px;text-align:center;
+}
+.conn-spinner{
+  width:40px;height:40px;margin:0 auto 16px;border-radius:50%;
+  border:3px solid var(--surface-2);border-top-color:var(--maroon);
+  animation:connSpin .8s linear infinite;
+}
+@keyframes connSpin{to{transform:rotate(360deg);}}
+.conn-title{font-family:Marcellus,Georgia,serif;font-size:19px;color:var(--maroon);margin:0 0 6px;}
+.conn-sub{font-size:13px;color:var(--muted);margin:0;line-height:1.5;}
+.conn-dots::after{content:'';animation:connDots 1.4s steps(4,end) infinite;}
+@keyframes connDots{0%{content:'';}25%{content:'.';}50%{content:'..';}75%{content:'...';}}
+.conn-btns{display:flex;gap:8px;justify-content:center;margin-top:16px;}
+.conn-btns button{
+  display:none;font-family:'Hanken Grotesk',system-ui,sans-serif;font-size:12.5px;font-weight:600;
+  padding:9px 18px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--maroon);background:var(--maroon);color:#fff;
+}
+.conn-btns button:hover{background:var(--maroon-dark);border-color:var(--maroon-dark);}
+@media print{ .conn-overlay{display:none !important;} }
+
+@media (max-width:760px){
+  .layout{grid-template-columns:1fr;}
+}
+.sidebar{
+  display:flex;
+  flex-direction:column;
+}
+
+.panel{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:10px;
+  overflow:hidden;
+}
+
+.nav-panel{padding:0;}
+
+.nav-buttons{
+  display:flex;
+  flex-direction:column;
+}
+.nav-btn{
+  text-align:left;
+  border:none;
+  background:var(--surface-2);
+  font-family:Marcellus,Georgia,serif;
+  font-size:14.5px;
+  font-weight:600;
+  color:var(--muted);
+  padding:13px 18px;
+  cursor:pointer;
+  border-left:4px solid transparent;
+  border-bottom:1px solid var(--line);
+  transition:background .15s ease, color .15s ease;
+}
+.nav-btn:last-child{border-bottom:none;}
+.nav-btn:hover{background:var(--surface);color:var(--ink);}
+.nav-btn.active{
+  background:var(--surface);
+  color:var(--maroon-dark);
+  border-left-color:var(--maroon);
+}
+.nav-btn[data-section="settings"].active{
+  color:var(--gold);
+  border-left-color:var(--gold);
+}
+
+.nav-content{padding:20px;}
+.section{display:none;}
+.section.active{display:block;}
+
+.block h3{
+  font-family:Marcellus,Georgia,serif;
+  margin:0 0 12px;
+  font-size:16px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.block.add-block h3{color:var(--good);}
+.block.use-block h3{color:var(--maroon);}
+.block.settings-block h3{color:var(--gold);}
+.tab-divider{border:none;border-top:1px dashed var(--line);margin:18px 0;}
+
+.sub-label{
+  font-size:11px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+  color:var(--muted);
+  margin-bottom:6px;
+}
+
+label{
+  display:block;
+  font-size:12px;
+  font-weight:600;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:0.03em;
+  margin-bottom:5px;
+  margin-top:12px;
+}
+label:first-of-type{margin-top:0;}
+
+select, input[type=number], input[type=text], input[type=date]{
+  width:100%;
+  padding:9px 10px;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:#fff;
+  font-family:'Hanken Grotesk',system-ui,sans-serif;
+  font-size:14px;
+  color:var(--ink);
+}
+select:focus, input:focus{outline:2px solid var(--gold);outline-offset:1px;}
+
+input[type=file]{
+  width:100%;
+  padding:7px 8px;
+  border:1px dashed var(--line);
+  border-radius:6px;
+  background:var(--surface-2);
+  font-family:'Hanken Grotesk',system-ui,sans-serif;
+  font-size:12.5px;
+  color:var(--muted);
+}
+
+.bill-preview{margin-top:8px;}
+.bill-preview img{
+  max-width:100%;
+  max-height:120px;
+  border-radius:6px;
+  border:1px solid var(--line);
+  display:block;
+}
+.bill-preview .clear-bill{
+  margin-top:6px;
+  border:none;
+  background:none;
+  color:var(--bad);
+  font-size:11.5px;
+  font-weight:700;
+  cursor:pointer;
+  padding:0;
+}
+
+button.action{
+  margin-top:14px;
+  width:100%;
+  border:none;
+  border-radius:6px;
+  padding:11px 14px;
+  font-weight:700;
+  font-size:14px;
+  cursor:pointer;
+  font-family:'Hanken Grotesk',system-ui,sans-serif;
+  transition:filter .15s ease;
+}
+button.action:hover{filter:brightness(1.08);}
+.add-block button.action{background:var(--good);color:#fff;}
+.use-block button.action{background:var(--maroon);color:#fff;}
+.settings-block button.action{background:var(--gold);color:#fff;}
+button.action:disabled{background:#c3d3e6;cursor:not-allowed;}
+
+.msg{font-size:12px;margin-top:8px;min-height:14px;}
+.msg.err{color:var(--bad);}
+.msg.ok{color:var(--good);}
+
+/* Available tab rows */
+.avail-list{list-style:none;margin:0;padding:0;max-height:520px;overflow-y:auto;}
+.avail-row{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  padding:9px 0;
+  border-bottom:1px solid var(--line);
+  font-size:12.5px;
+}
+.avail-row:last-child{border-bottom:none;}
+.avail-top{display:flex;align-items:center;gap:8px;}
+.avail-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.avail-dot.good{background:var(--good);}
+.avail-dot.warn{background:var(--warn);}
+.avail-dot.bad{background:var(--bad);}
+.avail-name{flex:1;color:var(--ink);}
+.avail-qty{font-weight:400;font-family:Marcellus,Georgia,serif;font-size:14px;}
+.avail-qty.good{color:var(--good);}
+.avail-qty.warn{color:var(--warn);}
+.avail-qty.bad{color:var(--bad);}
+.avail-th-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  padding-left:17px;
+  font-size:11px;
+  color:var(--muted);
+}
+.avail-th-row input{
+  width:52px;
+  padding:2px 4px;
+  font-size:11.5px;
+  text-align:center;
+}
+
+/* Available: summary band */
+.avail-summary{
+  display:flex;
+  flex-wrap:wrap;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--surface-2);
+  overflow:hidden;
+  margin-bottom:14px;
+}
+.avail-summary div{
+  flex:1 1 110px;
+  padding:11px 14px;
+  border-right:1px solid var(--line);
+}
+.avail-summary div:last-child{border-right:none;}
+.avail-summary .fig{
+  font-family:Marcellus,Georgia,serif;
+  font-weight:700;
+  font-size:21px;
+  line-height:1.1;
+  color:var(--maroon-dark);
+  display:block;
+}
+.avail-summary .fig.bad{color:var(--bad);}
+.avail-summary .fig.warn{color:var(--warn);}
+.avail-summary .cap{font-size:11.5px;color:var(--muted);}
+
+/* Available: controls */
+.avail-controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.avail-controls input[type=search]{
+  flex:1 1 180px;
+  min-width:140px;
+  padding:8px 10px;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:#fff;
+  font-family:'Hanken Grotesk',system-ui,sans-serif;
+  font-size:13.5px;
+  color:var(--ink);
+}
+.avail-controls select{flex:0 1 190px;min-width:170px;padding:8px 10px;font-size:13px;}
+.avail-controls input:focus, .avail-controls select:focus{outline:2px solid var(--gold);outline-offset:1px;}
+
+.avail-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.chip{
+  border:1px solid var(--line);
+  background:var(--surface-2);
+  color:var(--muted);
+  font-family:'Hanken Grotesk',system-ui,sans-serif;
+  font-size:11.5px;
+  font-weight:600;
+  padding:5px 11px;
+  border-radius:20px;
+  cursor:pointer;
+}
+.chip:hover{background:var(--surface);color:var(--ink);}
+.chip.active{background:var(--maroon);border-color:var(--maroon);color:#fff;}
+.chip .chip-n{opacity:0.75;margin-left:4px;}
+
+/* Available: rows */
+.avail-row{gap:7px;padding:11px 0;}
+.avail-bar{
+  height:6px;
+  border-radius:4px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  position:relative;
+  overflow:visible;
+}
+.avail-bar .fill{
+  position:absolute;
+  left:0;top:0;bottom:0;
+  border-radius:4px 0 0 4px;
+}
+.avail-bar .fill.good{background:var(--good);}
+.avail-bar .fill.warn{background:var(--warn);}
+.avail-bar .fill.bad{background:var(--bad);}
+.avail-bar .mark{
+  position:absolute;
+  top:-3px;bottom:-3px;
+  width:2px;
+  background:var(--maroon-dark);
+  opacity:0.55;
+}
+.avail-meta{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  font-size:11.5px;
+  color:var(--muted);
+  padding-left:17px;
+}
+.status-pill{
+  font-size:10.5px;
+  font-weight:700;
+  padding:2px 8px;
+  border-radius:20px;
+}
+.status-pill.good{background:var(--good-bg);color:var(--good);}
+.status-pill.warn{background:var(--warn-bg);color:var(--warn);}
+.status-pill.bad{background:var(--bad-bg);color:var(--bad);}
+.avail-cover{font-weight:600;color:var(--ink);}
+
+/* History table */
+.history-table-wrap{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:8px;}
+table.history-table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:12.5px;
+}
+table.history-table thead th{
+  position:sticky;
+  top:0;
+  background:var(--surface-2);
+  color:var(--maroon-dark);
+  font-family:Marcellus,Georgia,serif;
+  font-weight:700;
+  font-size:12px;
+  text-align:left;
+  padding:9px 10px;
+  border-bottom:1px solid var(--line);
+  white-space:nowrap;
+}
+table.history-table tbody td{
+  padding:8px 10px;
+  border-bottom:1px solid var(--line);
+  color:var(--ink);
+  white-space:nowrap;
+}
+table.history-table tbody tr:last-child td{border-bottom:none;}
+table.history-table tbody tr:nth-child(even){background:var(--surface-2);}
+.dir-tag{
+  display:inline-block;
+  font-size:10.5px;
+  font-weight:700;
+  padding:2px 8px;
+  border-radius:20px;
+  letter-spacing:0.02em;
+}
+.dir-tag.in{background:var(--good-bg);color:var(--good);}
+.dir-tag.out{background:var(--bad-bg);color:var(--bad);}
+
+.bill-btn{
+  border:1px solid var(--gold);
+  background:var(--surface);
+  color:var(--gold);
+  font-size:11px;
+  font-weight:700;
+  padding:3px 9px;
+  border-radius:20px;
+  cursor:pointer;
+}
+.bill-btn:hover{background:var(--gold);color:#fff;}
+
+.bill-modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(42,35,28,0.75);
+  z-index:999;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+}
+.bill-modal.show{display:flex;}
+.bill-modal-inner{
+  position:relative;
+  max-width:90vw;
+  max-height:90vh;
+}
+.bill-modal-inner img{
+  max-width:90vw;
+  max-height:90vh;
+  border-radius:8px;
+  display:block;
+}
+.bill-modal-close{
+  position:absolute;
+  top:-14px;
+  right:-14px;
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  border:none;
+  background:var(--maroon);
+  color:#fff;
+  font-weight:700;
+  cursor:pointer;
+}
+
+/* Reorder alert popup */
+.reorder-modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(42,35,28,0.75);
+  z-index:1000;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+}
+.reorder-modal.show{display:flex;}
+.reorder-modal-inner{
+  position:relative;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:26px 24px 22px;
+  max-width:380px;
+  width:100%;
+  overflow:hidden;
+  box-shadow:0 18px 40px rgba(42,35,28,0.35);
+}
+.reorder-ribbon{
+  position:absolute;
+  top:0;left:0;right:0;
+  height:6px;
+  background:var(--bad);
+}
+.reorder-head{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:8px;
+}
+.reorder-icon{
+  font-size:20px;
+  color:var(--bad);
+}
+.reorder-head h3{
+  font-family:Marcellus,Georgia,serif;
+  font-size:19px;
+  font-weight:700;
+  color:var(--maroon-dark);
+  margin:0;
+}
+.reorder-sub{
+  font-size:12.5px;
+  color:var(--muted);
+  margin:0 0 14px;
+}
+.reorder-list{
+  list-style:none;
+  margin:0;
+  padding:0;
+  max-height:280px;
+  overflow-y:auto;
+}
+.reorder-list li{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:9px 10px;
+  background:var(--bad-bg);
+  border-radius:7px;
+  margin-bottom:7px;
+  font-size:13px;
+  color:var(--ink);
+}
+.reorder-list li:last-child{margin-bottom:0;}
+.reorder-list .rq{
+  font-family:Marcellus,Georgia,serif;
+  font-weight:700;
+  color:var(--bad);
+  font-size:14px;
+  white-space:nowrap;
+}
+.reorder-note{
+  font-size:11px;
+  color:var(--muted);
+  margin:12px 0 0;
+  text-align:center;
+  font-style:italic;
+}
+
+.date-dash{color:var(--muted);}
+.empty-state{color:var(--muted);font-size:12.5px;padding:6px 0;}
+
+/* Settings tab custom type list */
+.custom-type-list{list-style:none;margin:14px 0 0;padding:0;}
+.custom-type-list li{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:7px 0;
+  border-top:1px dashed var(--line);
+  font-size:12.5px;
+  color:var(--ink);
+}
+.custom-type-list li:first-child{border-top:none;padding-top:0;}
+.remove-type{
+  border:none;
+  background:none;
+  color:var(--bad);
+  font-weight:700;
+  font-size:14px;
+  cursor:pointer;
+  line-height:1;
+  padding:2px 4px;
+}
+.remove-type:hover{filter:brightness(1.3);}
+.type-name{flex:1;display:flex;align-items:center;gap:8px;}
+.type-tag{
+  font-size:9.5px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+  padding:2px 7px;
+  border-radius:20px;
+  flex-shrink:0;
+}
+.type-tag.default{background:var(--surface-2);color:var(--muted);border:1px solid var(--line);}
+.type-tag.custom{background:var(--good-bg);color:var(--good);}
+.type-stock{
+  font-family:Marcellus,Georgia,serif;
+  font-weight:700;
+  font-size:12.5px;
+  color:var(--muted);
+  white-space:nowrap;
+}
+.custom-type-list li.removed-row{color:var(--muted);}
+.restore-type{
+  border:1px solid var(--good);
+  background:none;
+  color:var(--good);
+  font-size:10.5px;
+  font-weight:700;
+  padding:3px 9px;
+  border-radius:20px;
+  cursor:pointer;
+  flex-shrink:0;
+}
+.restore-type:hover{background:var(--good);color:#fff;}
+
+/* Orders panel */
+.nav-btn[data-section="orders"].active{color:var(--maroon);border-left-color:var(--maroon);}
+.order-block h3{color:var(--maroon);}
+.order-block button.action{background:var(--maroon);color:#fff;}
+button.action.secondary{
+  background:var(--surface-2);
+  color:var(--muted);
+  border:1px solid var(--line);
+}
+button.action.secondary:hover{filter:none;background:var(--surface);}
+
+.order-form-wrap{margin-top:2px;}
+
+.order-type-list{
+  list-style:none;
+  margin:0;
+  padding:0;
+  max-height:280px;
+  overflow-y:auto;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:#fff;
+}
+.order-type-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:8px 10px;
+  border-bottom:1px solid var(--line);
+  font-size:13px;
+}
+.order-type-row:last-child{border-bottom:none;}
+.order-type-check{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  cursor:pointer;
+  flex:1;
+  color:var(--ink);
+  font-weight:500;
+}
+.order-type-check input[type=checkbox]{
+  width:16px;
+  height:16px;
+  accent-color:var(--maroon);
+  cursor:pointer;
+  flex-shrink:0;
+}
+.order-type-qty{
+  width:76px !important;
+  flex-shrink:0;
+  padding:6px 8px !important;
+}
+
+.order-history-list{list-style:none;margin:0;padding:0;max-height:300px;overflow-y:auto;}
+.order-history-item{
+  padding:9px 0;
+  border-bottom:1px dashed var(--line);
+  font-size:12.5px;
+}
+.order-history-item:last-child{border-bottom:none;}
+.order-history-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  font-weight:700;
+  color:var(--ink);
+  font-family:Marcellus,Georgia,serif;
+}
+.delete-order-btn{
+  border:none;
+  background:none;
+  color:var(--bad);
+  font-weight:700;
+  font-size:13px;
+  cursor:pointer;
+  line-height:1;
+  padding:2px 4px;
+  flex-shrink:0;
+}
+.delete-order-btn:hover{filter:brightness(1.3);}
+.delete-log-btn{
+  border:none;
+  background:none;
+  color:var(--bad);
+  font-weight:700;
+  font-size:13px;
+  cursor:pointer;
+  line-height:1;
+  padding:4px 6px;
+}
+.delete-log-btn:hover{filter:brightness(1.3);}
+.order-history-items{color:var(--muted);margin-top:4px;line-height:1.5;}
+.order-history-bill{margin-top:6px;}
+.order-history-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+
+/* Order slip */
+.slip-modal-inner{
+  position:relative;
+  background:#fff;
+  border-radius:12px;
+  padding:26px 24px 22px;
+  max-width:420px;
+  width:100%;
+  max-height:90vh;
+  overflow-y:auto;
+  box-shadow:0 18px 40px rgba(42,35,28,0.35);
+}
+.slip-header{
+  text-align:center;
+  border-bottom:2px solid var(--maroon);
+  padding-bottom:12px;
+  margin-bottom:16px;
+}
+.slip-header h2{
+  font-family:Marcellus,Georgia,serif;
+  color:var(--maroon-dark);
+  margin:0 0 4px;
+  font-size:20px;
+}
+.slip-header p{margin:0;color:var(--muted);font-size:12.5px;}
+.slip-table{width:100%;border-collapse:collapse;margin-bottom:14px;}
+.slip-table th, .slip-table td{
+  border:1px solid var(--line);
+  padding:8px 10px;
+  font-size:13px;
+  text-align:left;
+  color:var(--ink);
+}
+.slip-table th{
+  background:var(--surface-2);
+  color:var(--maroon-dark);
+  font-family:Marcellus,Georgia,serif;
+}
+.slip-bill img{
+  max-width:100%;
+  border-radius:6px;
+  border:1px solid var(--line);
+  margin-top:6px;
+  display:block;
+}
+.slip-footer{
+  margin-top:16px;
+  text-align:center;
+  font-size:11px;
+  color:var(--muted);
+  font-style:italic;
+}
+.slip-actions{margin-top:18px;display:flex;justify-content:center;}
+.slip-actions button.action{width:auto;padding:10px 28px;}
+
+@media print{
+  body *{visibility:hidden;}
+  .slip-content, .slip-content *{visibility:visible;}
+  .slip-content{position:absolute;top:0;left:0;width:100%;}
+  .no-print{display:none !important;}
+}
+
+.loading{text-align:center;padding:60px 0;color:var(--muted);font-family:Marcellus,Georgia,serif;font-size:16px;}
+
+/* ---------- PACKAGING PHOTOS ---------- */
+.pkg-thumb{
+  width:38px;
+  height:38px;
+  border-radius:7px;
+  object-fit:cover;
+  border:1px solid var(--line);
+  background:var(--surface-2);
+  flex-shrink:0;
+  cursor:pointer;
+  display:block;
+}
+.pkg-thumb:hover{border-color:var(--gold);}
+.pkg-thumb-sm{width:28px;height:28px;border-radius:6px;}
+.pkg-thumb-empty{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:15px;
+  color:var(--muted);
+  border-style:dashed;
+  cursor:default;
+}
+.pkg-thumb-empty:hover{border-color:var(--line);}
+
+/* Entries tab: photo of the selected type */
+.type-preview{
+  margin-top:9px;
+  display:flex;
+  align-items:center;
+  gap:11px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:8px 10px;
+}
+.type-preview img{
+  width:62px;
+  height:62px;
+  object-fit:cover;
+  border-radius:7px;
+  border:1px solid var(--line);
+  cursor:pointer;
+  flex-shrink:0;
+}
+.type-preview .tp-text{font-size:11.5px;color:var(--muted);line-height:1.5;}
+.type-preview .tp-name{
+  font-family:Marcellus,Georgia,serif;
+  font-size:13px;
+  font-weight:600;
+  color:var(--ink);
+  display:block;
+  margin-bottom:2px;
+}
+.type-preview .tp-none{
+  width:62px;height:62px;
+  border:1px dashed var(--line);
+  border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;color:var(--muted);
+  flex-shrink:0;
+  background:var(--surface);
+}
+
+/* Photo Guide tab */
+.nav-btn[data-section="guide"].active{color:var(--gold);border-left-color:var(--gold);}
+.guide-block h3{color:var(--gold);}
+.guide-intro{
+  font-size:12.5px;
+  color:var(--muted);
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-left:3px solid var(--gold);
+  border-radius:7px;
+  padding:9px 12px;
+  margin-bottom:13px;
+  line-height:1.55;
+}
+.guide-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(148px,1fr));
+  gap:13px;
+}
+.guide-card{
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--surface-2);
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+.guide-photo{
+  aspect-ratio:1/1;
+  background:var(--surface);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-bottom:1px solid var(--line);
+  overflow:hidden;
+}
+.guide-photo img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  cursor:pointer;
+  display:block;
+}
+.guide-photo .no-photo{
+  font-size:11.5px;
+  color:var(--muted);
+  text-align:center;
+  padding:10px;
+  line-height:1.6;
+}
+.guide-photo .no-photo span{font-size:24px;display:block;margin-bottom:4px;}
+.guide-body{
+  padding:9px 10px 10px;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  flex:1;
+}
+.guide-name{
+  font-family:Marcellus,Georgia,serif;
+  font-weight:600;
+  font-size:13px;
+  color:var(--ink);
+  line-height:1.3;
+}
+.guide-stock{font-size:11px;color:var(--muted);}
+.guide-actions{display:flex;gap:5px;margin-top:auto;padding-top:4px;}
+.guide-btn{
+  flex:1;
+  border:1px solid var(--gold);
+  background:var(--surface);
+  color:var(--gold);
+  font-family:'Hanken Grotesk',system-ui,sans-serif;
+  font-size:10.5px;
+  font-weight:700;
+  padding:5px 6px;
+  border-radius:20px;
+  cursor:pointer;
+}
+.guide-btn:hover{background:var(--gold);color:#fff;}
+.guide-btn.del{border-color:var(--bad);color:var(--bad);flex:0 0 30px;}
+.guide-btn.del:hover{background:var(--bad);color:#fff;}
+.photo-btn{
+  border:1px solid var(--gold);
+  background:none;
+  color:var(--gold);
+  font-size:11px;
+  font-weight:700;
+  padding:3px 8px;
+  border-radius:20px;
+  cursor:pointer;
+  flex-shrink:0;
+  font-family:'Hanken Grotesk',system-ui,sans-serif;
+}
+.photo-btn:hover{background:var(--gold);color:#fff;}
+.upload-note{font-size:11.5px;color:var(--muted);margin-top:8px;text-align:center;}
+</style>
+</head>
+<body>
+
+<div class="conn-overlay" id="conn-overlay" role="status" aria-live="polite">
+  <div class="conn-card">
+    <div class="conn-spinner" aria-hidden="true"></div>
+    <p class="conn-title" id="conn-title">Connecting to Firebase</p>
+    <p class="conn-sub" id="conn-sub">Loading stock, orders and photos<span class="conn-dots"></span></p>
+    <div class="conn-btns">
+      <button id="conn-retry" onclick="location.reload()">Retry</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Connecting overlay ─────────────────────────────────────────────
+  // Plain script, before the Firebase SDK tags: if those fail to load, this
+  // still runs and the overlay can say so instead of spinning forever.
+  // This dashboard has no offline copy, so there is no "continue" to offer.
+  var connReady = false;      // data is on screen
+  var connFailed = false;     // hard error — don't overwrite it with progress text
+  var connRetryDue = false;   // true once a full minute has passed
+  var connSlowTimer = null, connRetryTimer = null;
+
+  function setConnecting(title, sub, showRetry){
+    var ov = document.getElementById('conn-overlay');
+    if(!ov) return;
+    document.getElementById('conn-title').textContent = title;
+    document.getElementById('conn-sub').innerHTML = sub;
+    // Retry only appears once the wait has crossed a minute, never before.
+    document.getElementById('conn-retry').style.display = (showRetry && connRetryDue) ? 'inline-block' : 'none';
+    ov.classList.remove('hidden');
+  }
+
+  function hideConnecting(){
+    var ov = document.getElementById('conn-overlay');
+    if(ov) ov.classList.add('hidden');
+    if(connSlowTimer){ clearTimeout(connSlowTimer); connSlowTimer = null; }
+    if(connRetryTimer){ clearTimeout(connRetryTimer); connRetryTimer = null; }
+  }
+
+  function markConnected(){
+    if(connReady) return;
+    connReady = true;
+    hideConnecting();
+  }
+
+  function connError(msg){
+    if(connReady) return;
+    connFailed = true;
+    setConnecting('Could not connect', msg, true);
+  }
+
+  connSlowTimer = setTimeout(function(){
+    if(!connReady && !connFailed){
+      setConnecting('Still connecting', 'This is taking longer than usual. Check the internet connection<span class="conn-dots"></span>', false);
+    }
+  }, 12000);
+
+  connRetryTimer = setTimeout(function(){
+    connRetryDue = true;
+    if(!connReady){
+      setConnecting(document.getElementById('conn-title').textContent,
+                    document.getElementById('conn-sub').innerHTML, true);
+    }
+  }, 60000);
+</script>
+<div class="wrap">
+
+  <header>
+    <div class="title-block">
+      <h1>Packaging Inventory</h1>
+      <p>See at a glance which packaging is about to run out</p>
+    </div>
+    <div class="data-note">This data is shared with everyone who opens this dashboard.</div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="panel nav-panel">
+        <div class="nav-buttons" id="navButtons">
+          <button class="nav-btn" data-section="entries">📥 Entries</button>
+          <button class="nav-btn" data-section="history">🕘 History</button>
+          <button class="nav-btn" data-section="available">📦 Available</button>
+          <button class="nav-btn" data-section="guide">📸 Photo Guide</button>
+          <button class="nav-btn" data-section="settings">⚙ Settings</button>
+          <button class="nav-btn" data-section="orders">🧾 Orders</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="panel nav-content" id="navContent">
+
+      <div class="section entries-section">
+        <div class="block add-block">
+          <h3>➕ Add Stock (In)</h3>
+          <label for="addType">Package Type</label>
+          <select id="addType"></select>
+          <div class="type-preview" id="addTypePreview"></div>
+          <label for="addQty">How many boxes arrived</label>
+          <input type="number" id="addQty" min="1" placeholder="e.g. 50">
+          <label for="addDate">Receiving Date</label>
+          <input type="date" id="addDate">
+          <button class="action" id="addBtn">Add Stock</button>
+          <div class="msg" id="addMsg"></div>
+        </div>
+        <hr class="tab-divider">
+        <div class="block use-block">
+          <h3>➖ Use Stock (Out)</h3>
+          <label for="useType">Package Type</label>
+          <select id="useType"></select>
+          <div class="type-preview" id="useTypePreview"></div>
+          <label for="useQty">How many boxes were used</label>
+          <input type="number" id="useQty" min="1" placeholder="e.g. 10">
+          <label for="useDate">Issue Date</label>
+          <input type="date" id="useDate">
+          <button class="action" id="useBtn">Use Stock</button>
+          <div class="msg" id="useMsg"></div>
+        </div>
+      </div>
+
+      <div class="section history-section">
+        <div id="historyContent"></div>
+      </div>
+
+      <div class="section available-section">
+        <div class="avail-summary" id="availSummary"></div>
+        <div class="avail-controls">
+          <input type="search" id="availSearch" placeholder="Search packaging by name">
+          <select id="availSort">
+            <option value="status">Sort: most urgent first</option>
+            <option value="low">Sort: fewest boxes first</option>
+            <option value="high">Sort: most boxes first</option>
+            <option value="name">Sort: name A–Z</option>
+          </select>
+        </div>
+        <div class="avail-chips" id="availChips"></div>
+        <div id="availableContent"></div>
+      </div>
+
+      <div class="section guide-section">
+        <div class="block guide-block">
+          <h3>📸 Packaging Photo Guide</h3>
+          <div class="guide-intro">
+            Every packaging type with its photo, so a new employee can match the name to the actual box.
+            Tap <b>Add Photo</b> on any card to upload one from your phone or computer — everyone who opens
+            this dashboard will see it.
+          </div>
+          <div class="avail-controls">
+            <input type="search" id="guideSearch" placeholder="Search packaging by name">
+          </div>
+          <div id="guideContent"></div>
+        </div>
+      </div>
+
+      <div class="section settings-section">
+        <div class="block settings-block">
+          <h3>Add Package Type</h3>
+          <label for="newTypeName">Type Name</label>
+          <input type="text" id="newTypeName" placeholder="e.g. Necklace Boxes">
+          <label for="newTypePhoto">Photo (optional)</label>
+          <input type="file" id="newTypePhoto" accept="image/*">
+          <div id="newTypePhotoPreview" class="bill-preview"></div>
+          <button class="action" id="addTypeBtn">Add Package Type</button>
+          <div class="msg" id="typeMsg"></div>
+        </div>
+
+        <hr class="tab-divider">
+
+        <div class="block settings-block">
+          <h3>Manage Package Types</h3>
+          <div class="sub-label">Types in use</div>
+          <ul class="custom-type-list" id="activeTypeList"></ul>
+
+          <div id="removedTypesWrap" style="display:none;">
+            <hr class="tab-divider">
+            <div class="sub-label">Removed types</div>
+            <ul class="custom-type-list" id="removedTypeList"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="section orders-section">
+        <div class="block order-block">
+          <h3>🧾 Orders</h3>
+          <button class="action" id="openOrderFormBtn">+ Add Order</button>
+
+          <div class="order-form-wrap" id="orderFormWrap" style="display:none;">
+            <hr class="tab-divider">
+            <div class="sub-label">Select Packaging Type(s)</div>
+            <ul class="order-type-list" id="orderTypeList"></ul>
+
+            <label for="orderDate">Order Date</label>
+            <input type="date" id="orderDate">
+
+            <label for="orderBill">Bill Photo (optional)</label>
+            <input type="file" id="orderBill" accept="image/*">
+            <div id="orderBillPreview" class="bill-preview"></div>
+
+            <button class="action" id="saveOrderBtn">Save Order</button>
+            <button class="action secondary" id="cancelOrderBtn">Cancel</button>
+            <div class="msg" id="orderMsg"></div>
+          </div>
+
+          <hr class="tab-divider">
+          <div class="sub-label">Recent Orders</div>
+          <div id="ordersHistoryContent"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+</div>
+
+<input type="file" id="typePhotoInput" accept="image/*" style="display:none">
+
+<div id="billModal" class="bill-modal">
+  <div class="bill-modal-inner">
+    <button id="billModalClose" class="bill-modal-close">✕</button>
+    <img id="billModalImg" src="" alt="Bill photo">
+  </div>
+</div>
+
+<div id="reorderModal" class="reorder-modal">
+  <div class="reorder-modal-inner">
+    <div class="reorder-ribbon"></div>
+    <button id="reorderModalClose" class="bill-modal-close">✕</button>
+    <div class="reorder-head">
+      <span class="reorder-icon">⚠</span>
+      <h3>Time to Reorder</h3>
+    </div>
+    <p class="reorder-sub">These packaging types have hit their reorder level:</p>
+    <ul id="reorderList" class="reorder-list"></ul>
+    <p class="reorder-note">This will keep appearing until stock is added for these items.</p>
+  </div>
+</div>
+
+<div id="orderSlipModal" class="bill-modal">
+  <div class="slip-modal-inner">
+    <button id="orderSlipModalClose" class="bill-modal-close no-print">✕</button>
+    <div class="slip-content" id="slipContent"></div>
+    <div class="slip-actions no-print">
+      <button class="action" id="printSlipBtn">🖨 Print Slip</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+const TYPES = [
+  "Chain Set Boxes",
+  "Choker Boxes",
+  "Double Bangles Boxes",
+  "Plastic Packaging Boxes",
+  "Pendent Boxes",
+  "Single Bangle Boxes",
+  "Tops Boxes",
+  "Bali Boxes",
+  "Small Pouch",
+  "Rani Haar Boxes",
+  "Medium Single Bags",
+  "Guru Kirpa Polithin Bags",
+  "Extra Large Lether Bags",
+  "Karra Boxes Without Light",
+  "Payal/Chain Boxes Without Light",
+  "Rings Boxes Without Light",
+  "Ring Boxes With Light",
+  "Karra Boxes With Light"
+];
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAtauE_hADU7GG-fNdNJ-NdwypTL9c8nHA",
+  authDomain: "packaging-3c20f.firebaseapp.com",
+  projectId: "packaging-3c20f",
+  storageBucket: "packaging-3c20f.firebasestorage.app",
+  messagingSenderId: "440090682523",
+  appId: "1:440090682523:web:424285856dabe84396923e"
+};
+if(typeof firebase === 'undefined'){
+  // The SDK tags above never loaded (offline, or blocked). Say so instead of
+  // leaving the loading screen spinning.
+  connError('The Firebase SDK could not be loaded. Check the internet connection.');
+  throw new Error('Firebase SDK failed to load');
+}
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const auth = firebase.auth();
+const STATE_DOC = db.collection('packaging').doc('state');
+const LOGS_COL = db.collection('packaging_logs');
+const ORDERS_COL = db.collection('packaging_orders');
+// One document per packaging type, so a photo never bloats the shared state doc
+// and stays well inside Firestore's 1 MB per-document limit.
+const PHOTOS_COL = db.collection('packaging_photos');
+
+async function ensureAuth(){
+  return new Promise((resolve)=>{
+    auth.onAuthStateChanged(user=>{
+      if(user){
+        resolve(user);
+      } else {
+        auth.signInAnonymously().catch(err=>{
+          console.error('Anonymous sign-in failed', err);
+          // Most common cause: Anonymous provider is off in the console.
+          connError('Sign-in to Firebase failed: ' + err.message);
+          resolve(null);
+        });
+      }
+    });
+  });
+}
+
+const DEFAULT_THRESHOLD = 15;
+
+let state = { stocks: {}, thresholds: {}, customTypes: [], removedTypes: [] };
+let log = [];
+let orders = [];
+let pendingOrderBillImage = null;
+let currentSection = 'entries';
+let availFilter = 'all';
+let availQuery = '';
+let availSort = 'status';
+
+// type name -> compressed data URL of its reference photo
+let photos = {};
+let photoTargetType = null;   // which type the shared file picker is uploading for
+let pendingTypePhoto = null;  // photo chosen while creating a brand new type
+let guideQuery = '';
+
+// Every type the dashboard knows about, removed ones included.
+function everyType(){
+  return TYPES.concat(state.customTypes);
+}
+
+// Only the types that are still in use. Removing a type hides it everywhere
+// (dropdowns, Available, Orders, reorder alerts) but never touches the log,
+// so history stays intact and the type can be restored later.
+function allTypes(){
+  const removed = state.removedTypes || [];
+  return everyType().filter(t => !removed.includes(t));
+}
+
+function isDefaultType(t){
+  return TYPES.includes(t);
+}
+
+function defaultState(){
+  const s = {stocks:{}, thresholds:{}, customTypes:[], removedTypes:[]};
+  TYPES.forEach(t => { s.stocks[t] = 0; s.thresholds[t] = DEFAULT_THRESHOLD; });
+  return s;
+}
+
+// Stock is always DERIVED from the log entries — never stored/trusted as an
+// independent number. This guarantees "Available" can never show a quantity
+// that isn't backed by a visible history entry.
+function computeStocks(){
+  const stocks = {};
+  allTypes().forEach(t => { stocks[t] = 0; });
+  log.forEach(entry=>{
+    if(!(entry.type in stocks)) stocks[entry.type] = 0; // old entry for a since-removed type
+    if(entry.direction === 'in') stocks[entry.type] += entry.qty;
+    else stocks[entry.type] -= entry.qty;
+  });
+  Object.keys(stocks).forEach(t=>{ if(stocks[t] < 0) stocks[t] = 0; });
+  state.stocks = stocks;
+}
+
+async function loadData(){
+  try{
+    const snap = await STATE_DOC.get();
+    if(snap.exists){
+      const parsed = snap.data();
+      state = defaultState();
+      state.customTypes = Array.isArray(parsed.customTypes) ? parsed.customTypes : [];
+      state.removedTypes = Array.isArray(parsed.removedTypes) ? parsed.removedTypes : [];
+      state.customTypes.forEach(t=>{
+        state.stocks[t] = 0;
+        state.thresholds[t] = DEFAULT_THRESHOLD;
+      });
+      // thresholds are kept for removed types too, so a restore brings back
+      // the reorder level that was set before.
+      everyType().forEach(t=>{
+        if(parsed.thresholds && typeof parsed.thresholds[t] === 'number') state.thresholds[t] = parsed.thresholds[t];
+      });
+    } else {
+      state = defaultState();
+    }
+  }catch(e){
+    console.error('loadData failed', e);
+    state = defaultState();
+  }
+
+  try{
+    // No limit here on purpose: every entry that ever affected stock must be
+    // loaded, otherwise Available and History would disagree again.
+    const querySnap = await LOGS_COL.orderBy('ts','desc').get();
+    log = querySnap.docs.map(d => ({...d.data(), id: d.id}));
+  }catch(e){
+    console.error('load logs failed', e);
+    log = [];
+  }
+
+  computeStocks();
+}
+
+async function saveData(){
+  try{
+    // stocks is derived, never persisted directly — persist thresholds/customTypes only.
+    const { stocks, ...persisted } = state;
+    await STATE_DOC.set(persisted);
+  }catch(e){ console.error('save failed', e); }
+}
+
+async function addLogEntry(entry){
+  try{
+    const ref = await LOGS_COL.add(entry);
+    entry.id = ref.id;
+  }catch(e){ console.error('log save failed', e); }
+  log.unshift(entry);
+  computeStocks();
+}
+
+async function deleteLogEntry(id){
+  const entry = log.find(e => e.id === id);
+  if(!entry) return;
+
+  log = log.filter(e => e.id !== id);
+  computeStocks(); // Available is recalculated straight from what's left in History
+
+  renderHistory();
+  renderAvailable();
+  checkReorderAlerts();
+
+  try{
+    await LOGS_COL.doc(id).delete();
+  }catch(e){ console.error('log delete failed', e); }
+}
+
+async function loadOrders(){
+  try{
+    const querySnap = await ORDERS_COL.orderBy('ts','desc').limit(30).get();
+    orders = querySnap.docs.map(d => ({...d.data(), id: d.id}));
+  }catch(e){
+    console.error('load orders failed', e);
+    orders = [];
+  }
+}
+
+async function addOrderEntry(order){
+  try{
+    const ref = await ORDERS_COL.add(order);
+    order.id = ref.id;
+  }catch(e){ console.error('order save failed', e); }
+  orders.unshift(order);
+}
+
+async function deleteOrderEntry(id){
+  orders = orders.filter(o => o.id !== id);
+  renderOrdersHistory();
+  try{
+    await ORDERS_COL.doc(id).delete();
+  }catch(e){ console.error('order delete failed', e); }
+}
+
+/* ---------- PACKAGING PHOTOS ---------- */
+// Type names can contain "/" (e.g. "Payal/Chain Boxes Without Light"), which is
+// illegal in a Firestore document ID, so the name is base64url-encoded.
+function photoDocId(type){
+  return btoa(unescape(encodeURIComponent(type)))
+    .replace(/\+/g,'-')
+    .replace(/\//g,'_')
+    .replace(/=/g,'');
+}
+
+async function loadPhotos(){
+  try{
+    const snap = await PHOTOS_COL.get();
+    photos = {};
+    snap.docs.forEach(d=>{
+      const data = d.data();
+      if(data && data.type && data.image) photos[data.type] = data.image;
+    });
+  }catch(e){
+    console.error('load photos failed', e);
+    photos = {};
+  }
+}
+
+async function savePhoto(type, dataUrl){
+  photos[type] = dataUrl;
+  try{
+    await PHOTOS_COL.doc(photoDocId(type)).set({type, image: dataUrl, ts: Date.now()});
+  }catch(e){ console.error('photo save failed', e); }
+}
+
+async function removePhoto(type){
+  delete photos[type];
+  try{
+    await PHOTOS_COL.doc(photoDocId(type)).delete();
+  }catch(e){ console.error('photo delete failed', e); }
+}
+
+// Small square thumbnail used in Available, Settings, Orders and the alert popup.
+function thumbHtml(type, small){
+  const cls = 'pkg-thumb' + (small ? ' pkg-thumb-sm' : '');
+  if(photos[type]){
+    return `<img class="${cls}" src="${photos[type]}" alt="${type}" title="${type} — tap to enlarge" data-photo-type="${encodeURIComponent(type)}">`;
+  }
+  return `<span class="${cls} pkg-thumb-empty" title="No photo added yet">📦</span>`;
+}
+
+// Makes every thumbnail inside a container open the full-size image.
+function bindThumbs(box){
+  box.querySelectorAll('img.pkg-thumb[data-photo-type]').forEach(img=>{
+    img.addEventListener('click', ()=>{
+      const type = decodeURIComponent(img.dataset.photoType);
+      if(photos[type]) openBillModal(photos[type]);
+    });
+  });
+}
+
+// Opens the shared file picker on behalf of one packaging type.
+function pickPhotoFor(type){
+  photoTargetType = type;
+  const input = document.getElementById('typePhotoInput');
+  input.value = '';
+  input.click();
+}
+
+function setupTypePhotoInput(){
+  const input = document.getElementById('typePhotoInput');
+  input.addEventListener('change', async ()=>{
+    const file = input.files[0];
+    if(!file || !photoTargetType) return;
+    const type = photoTargetType;
+    photoTargetType = null;
+    try{
+      const raw = await readFileAsDataURL(file);
+      const compressed = await compressImage(raw, 520, 0.7);
+      await savePhoto(type, compressed);
+      refreshPhotoViews();
+    }catch(e){
+      console.error('photo processing failed', e);
+      alert('Could not read that image. Please try another photo.');
+    }
+    input.value = '';
+  });
+
+  // Optional photo while creating a brand new package type
+  const newInput = document.getElementById('newTypePhoto');
+  const newPreview = document.getElementById('newTypePhotoPreview');
+  newInput.addEventListener('change', async ()=>{
+    const file = newInput.files[0];
+    if(!file) return;
+    try{
+      const raw = await readFileAsDataURL(file);
+      const compressed = await compressImage(raw, 520, 0.7);
+      pendingTypePhoto = compressed;
+      newPreview.innerHTML = `
+        <img src="${compressed}" alt="New type photo">
+        <button type="button" class="clear-bill" id="clearNewTypePhotoBtn">Remove photo</button>
+      `;
+      document.getElementById('clearNewTypePhotoBtn').onclick = ()=>{
+        pendingTypePhoto = null;
+        newInput.value = '';
+        newPreview.innerHTML = '';
+      };
+    }catch(e){
+      console.error('new type photo failed', e);
+    }
+  });
+}
+
+// Everywhere a photo can appear gets redrawn after an upload or removal.
+function refreshPhotoViews(){
+  renderGuide();
+  renderAvailable();
+  renderTypeManager();
+  renderTypePreviews();
+  // only redraw the order form if it isn't open — otherwise a half-filled
+  // order would be reset by an unrelated photo upload
+  const orderForm = document.getElementById('orderFormWrap');
+  if(orderForm && orderForm.style.display === 'none') renderOrderTypeList();
+}
+
+/* ---------- ENTRIES: photo of the currently selected type ---------- */
+function renderOneTypePreview(selectId, boxId){
+  const box = document.getElementById(boxId);
+  const type = document.getElementById(selectId).value;
+  if(!type){
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'flex';
+  const img = photos[type]
+    ? `<img src="${photos[type]}" alt="${type}" data-photo-type="${encodeURIComponent(type)}" class="pkg-preview-img">`
+    : `<span class="tp-none">📦</span>`;
+  const note = photos[type]
+    ? 'Tap the photo to see it bigger.'
+    : 'No photo yet — add one in the Photo Guide tab.';
+  box.innerHTML = `
+    ${img}
+    <span class="tp-text"><span class="tp-name">${type}</span>${note}</span>
+  `;
+  const preview = box.querySelector('.pkg-preview-img');
+  if(preview){
+    preview.addEventListener('click', ()=> openBillModal(photos[type]));
+  }
+}
+
+function renderTypePreviews(){
+  renderOneTypePreview('addType', 'addTypePreview');
+  renderOneTypePreview('useType', 'useTypePreview');
+}
+
+/* ---------- PHOTO GUIDE TAB ---------- */
+function renderGuide(){
+  const box = document.getElementById('guideContent');
+  const q = guideQuery.trim().toLowerCase();
+  const types = allTypes().filter(t => !q || t.toLowerCase().includes(q));
+
+  if(types.length === 0){
+    box.innerHTML = `<div class="empty-state">${
+      allTypes().length === 0
+        ? 'No package types yet. Add one in Settings.'
+        : 'No packaging matches this search.'
+    }</div>`;
+    return;
+  }
+
+  const withPhoto = allTypes().filter(t => photos[t]).length;
+
+  box.innerHTML = `
+    <div class="guide-grid">
+      ${types.map(t=>{
+        const has = !!photos[t];
+        const photo = has
+          ? `<img src="${photos[t]}" alt="${t}" data-photo-type="${encodeURIComponent(t)}" class="guide-img">`
+          : `<div class="no-photo"><span>📦</span>No photo yet</div>`;
+        return `
+          <div class="guide-card">
+            <div class="guide-photo">${photo}</div>
+            <div class="guide-body">
+              <div class="guide-name">${t}</div>
+              <div class="guide-stock">${stockOf(t)} boxes in stock</div>
+              <div class="guide-actions">
+                <button class="guide-btn upload-photo-btn" data-type="${encodeURIComponent(t)}">
+                  ${has ? '↻ Change' : '＋ Add Photo'}
+                </button>
+                ${has ? `<button class="guide-btn del remove-photo-btn" data-type="${encodeURIComponent(t)}" title="Remove photo">✕</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+    <div class="upload-note">${withPhoto} of ${allTypes().length} packaging types have a photo.</div>
+  `;
+
+  box.querySelectorAll('.guide-img').forEach(img=>{
+    img.addEventListener('click', ()=>{
+      const type = decodeURIComponent(img.dataset.photoType);
+      if(photos[type]) openBillModal(photos[type]);
+    });
+  });
+
+  box.querySelectorAll('.upload-photo-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=> pickPhotoFor(decodeURIComponent(btn.dataset.type)));
+  });
+
+  box.querySelectorAll('.remove-photo-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const type = decodeURIComponent(btn.dataset.type);
+      if(confirm(`Remove the photo for "${type}"? The packaging type itself stays.`)){
+        await removePhoto(type);
+        refreshPhotoViews();
+      }
+    });
+  });
+}
+
+function statusOf(type){
+  const qty = state.stocks[type];
+  const th = state.thresholds[type];
+  if(qty <= th) return 'bad';
+  if(qty <= th * 1.5) return 'warn';
+  return 'good';
+}
+
+function fmtTime(ts){
+  const d = new Date(ts);
+  return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) + ' ' + d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+}
+
+function fmtDate(dateStr){
+  if(!dateStr) return '<span class="date-dash">—</span>';
+  const d = new Date(dateStr + 'T00:00:00');
+  if(isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+}
+
+function todayStr(){
+  return new Date().toISOString().slice(0,10);
+}
+
+function readFileAsDataURL(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function compressImage(dataUrl, maxWidth = 700, quality = 0.65){
+  return new Promise((resolve, reject)=>{
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxWidth / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+}
+
+function setupOrderBillInput(){
+  const fileInput = document.getElementById('orderBill');
+  const preview = document.getElementById('orderBillPreview');
+  fileInput.addEventListener('change', async ()=>{
+    const file = fileInput.files[0];
+    if(!file) return;
+    try{
+      const raw = await readFileAsDataURL(file);
+      const compressed = await compressImage(raw);
+      pendingOrderBillImage = compressed;
+      preview.innerHTML = `
+        <img src="${compressed}" alt="Bill preview">
+        <button type="button" class="clear-bill" id="clearOrderBillBtn">Remove photo</button>
+      `;
+      document.getElementById('clearOrderBillBtn').onclick = ()=>{
+        pendingOrderBillImage = null;
+        fileInput.value = '';
+        preview.innerHTML = '';
+      };
+    }catch(e){
+      console.error('order bill image processing failed', e);
+    }
+  });
+}
+
+function openBillModal(dataUrl){
+  document.getElementById('billModalImg').src = dataUrl;
+  document.getElementById('billModal').classList.add('show');
+}
+
+function closeBillModal(){
+  document.getElementById('billModal').classList.remove('show');
+  document.getElementById('billModalImg').src = '';
+}
+
+/* ---------- REORDER ALERT ---------- */
+function checkReorderAlerts(){
+  const badItems = allTypes().filter(t => statusOf(t) === 'bad');
+  if(badItems.length > 0){
+    showReorderPopup(badItems);
+  } else {
+    closeReorderModal();
+  }
+}
+
+function showReorderPopup(items){
+  const list = document.getElementById('reorderList');
+  list.innerHTML = items.map(t=>`
+    <li>
+      ${thumbHtml(t, true)}
+      <span style="flex:1;">${t}</span>
+      <span class="rq">${state.stocks[t]} left</span>
+    </li>
+  `).join('');
+  bindThumbs(list);
+  document.getElementById('reorderModal').classList.add('show');
+}
+
+function closeReorderModal(){
+  document.getElementById('reorderModal').classList.remove('show');
+}
+
+function sortedTypes(mode){
+  const rank = {bad:0, warn:1, good:2};
+  return [...allTypes()].sort((a,b)=>{
+    if(mode === 'name') return a.localeCompare(b);
+    if(mode === 'low') return state.stocks[a] - state.stocks[b];
+    if(mode === 'high') return state.stocks[b] - state.stocks[a];
+    const sa = statusOf(a), sb = statusOf(b);
+    if(rank[sa] !== rank[sb]) return rank[sa]-rank[sb];
+    return state.stocks[a] - state.stocks[b];
+  });
+}
+
+const STATUS_LABEL = {bad:'Reorder now', warn:'Running low', good:'Healthy'};
+
+// Movement summary for one type: how much went out in the last 30 days, and
+// when stock last came in or went out.
+function movementOf(type){
+  const cutoff = Date.now() - 30*24*60*60*1000;
+  let used30 = 0, lastIn = null, lastOut = null;
+  log.forEach(e=>{
+    if(e.type !== type) return;
+    const t = e.date ? new Date(e.date + 'T00:00:00').getTime() : e.ts;
+    if(e.direction === 'out'){
+      if(t >= cutoff) used30 += e.qty;
+      if(lastOut === null || t > lastOut) lastOut = t;
+    } else {
+      if(lastIn === null || t > lastIn) lastIn = t;
+    }
+  });
+  return {used30, lastIn, lastOut};
+}
+
+function fmtTs(ms){
+  if(ms === null || isNaN(ms)) return null;
+  return new Date(ms).toLocaleDateString('en-IN',{day:'2-digit',month:'short'});
+}
+
+function coverText(qty, used30){
+  if(used30 <= 0) return 'No usage in the last 30 days';
+  const perDay = used30 / 30;
+  const days = Math.floor(qty / perDay);
+  if(days <= 0) return `Used ${used30} in 30 days — out of stock`;
+  if(days > 180) return `Used ${used30} in 30 days — over 6 months of cover`;
+  return `Used ${used30} in 30 days — about ${days} ${days === 1 ? 'day' : 'days'} left`;
+}
+
+/* ---------- SIDEBAR PANELS ---------- */
+function populateTypeDropdowns(){
+  const types = allTypes();
+  const options = types.map(t=>`<option value="${t}">${t}</option>`).join('');
+  const addSel = document.getElementById('addType');
+  const useSel = document.getElementById('useType');
+  const prevAdd = addSel.value, prevUse = useSel.value;
+  addSel.innerHTML = options;
+  useSel.innerHTML = options;
+  if(types.includes(prevAdd)) addSel.value = prevAdd;
+  if(types.includes(prevUse)) useSel.value = prevUse;
+  renderTypePreviews();
+}
+
+function renderHistory(){
+  const box = document.getElementById('historyContent');
+  if(log.length === 0){
+    box.innerHTML = '<div class="empty-state">No activity yet.</div>';
+    return;
+  }
+  const rows = log.map((entry, idx)=>{
+    const isIn = entry.direction === 'in';
+    const dirLabel = isIn ? 'In' : 'Out';
+    const receiving = isIn ? fmtDate(entry.date) : '<span class="date-dash">—</span>';
+    const issue = !isIn ? fmtDate(entry.date) : '<span class="date-dash">—</span>';
+    const billCell = entry.billImage
+      ? `<button class="bill-btn" data-idx="${idx}">📎 View</button>`
+      : '<span class="date-dash">—</span>';
+    return `
+      <tr>
+        <td>${entry.type}</td>
+        <td><span class="dir-tag ${isIn?'in':'out'}">${dirLabel}</span></td>
+        <td>${receiving}</td>
+        <td>${issue}</td>
+        <td>${entry.qty}</td>
+        <td>${billCell}</td>
+        <td><button class="delete-log-btn" data-idx="${idx}" title="Delete this entry">✕</button></td>
+      </tr>
+    `;
+  }).join('');
+
+  box.innerHTML = `
+    <div class="history-table-wrap">
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>Packaging Type</th>
+            <th>In/Out</th>
+            <th>Receiving Date</th>
+            <th>Issue Date</th>
+            <th>Quantity</th>
+            <th>Bill</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+
+  const visible = log;
+  box.querySelectorAll('.bill-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const idx = parseInt(btn.dataset.idx, 10);
+      const entry = visible[idx];
+      if(entry && entry.billImage) openBillModal(entry.billImage);
+    });
+  });
+
+  box.querySelectorAll('.delete-log-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const idx = parseInt(btn.dataset.idx, 10);
+      const entry = visible[idx];
+      if(!entry) return;
+      const dirWord = entry.direction === 'in' ? 'added to' : 'removed from';
+      if(confirm(`Delete this entry? ${entry.qty} boxes ${dirWord} "${entry.type}" will be reversed in Available stock.`)){
+        deleteLogEntry(entry.id);
+      }
+    });
+  });
+}
+
+function renderAvailable(){
+  const box = document.getElementById('availableContent');
+  const types = allTypes();
+
+  // Summary band
+  const totalBoxes = types.reduce((n,t)=> n + (state.stocks[t]||0), 0);
+  const counts = {all: types.length, bad:0, warn:0, good:0};
+  types.forEach(t=>{ counts[statusOf(t)]++; });
+  document.getElementById('availSummary').innerHTML = `
+    <div><span class="fig">${totalBoxes}</span><span class="cap">boxes in stock</span></div>
+    <div><span class="fig bad">${counts.bad}</span><span class="cap">need reordering</span></div>
+    <div><span class="fig warn">${counts.warn}</span><span class="cap">running low</span></div>
+    <div><span class="fig">${counts.all}</span><span class="cap">types tracked</span></div>
+  `;
+
+  // Filter chips
+  const chipDefs = [
+    {key:'all', label:'All'},
+    {key:'bad', label:'Reorder now'},
+    {key:'warn', label:'Running low'},
+    {key:'good', label:'Healthy'}
+  ];
+  const chipBox = document.getElementById('availChips');
+  chipBox.innerHTML = chipDefs.map(c=>`
+    <button class="chip ${availFilter === c.key ? 'active' : ''}" data-filter="${c.key}">
+      ${c.label}<span class="chip-n">${counts[c.key]}</span>
+    </button>
+  `).join('');
+  chipBox.querySelectorAll('.chip').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      availFilter = btn.dataset.filter;
+      renderAvailable();
+    });
+  });
+
+  // List
+  const q = availQuery.trim().toLowerCase();
+  const sorted = sortedTypes(availSort).filter(t=>{
+    if(availFilter !== 'all' && statusOf(t) !== availFilter) return false;
+    if(q && !t.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  if(sorted.length === 0){
+    box.innerHTML = `<div class="empty-state">${
+      types.length === 0
+        ? 'No package types yet. Add one in Settings.'
+        : 'Nothing matches this search or filter. Clear it to see all packaging.'
+    }</div>`;
+    return;
+  }
+
+  box.innerHTML = `<ul class="avail-list">${sorted.map(t=>{
+    const st = statusOf(t);
+    const th = state.thresholds[t];
+    const qty = state.stocks[t] || 0;
+    const mv = movementOf(t);
+    const scale = Math.max(qty, th * 2, 1);
+    const fillPct = Math.min(100, (qty / scale) * 100);
+    const markPct = Math.min(100, (th / scale) * 100);
+    const lastIn = fmtTs(mv.lastIn);
+    const lastOut = fmtTs(mv.lastOut);
+    return `
+      <li class="avail-row">
+        <div class="avail-top">
+          <span class="avail-dot ${st}"></span>
+          ${thumbHtml(t)}
+          <span class="avail-name">${t}</span>
+          <span class="avail-qty ${st}">${qty}</span>
+        </div>
+        <div class="avail-bar" title="Reorder level: ${th}">
+          <span class="fill ${st}" style="width:${fillPct}%"></span>
+          <span class="mark" style="left:${markPct}%"></span>
+        </div>
+        <div class="avail-meta">
+          <span class="status-pill ${st}">${STATUS_LABEL[st]}</span>
+          <span class="avail-cover">${coverText(qty, mv.used30)}</span>
+          ${lastIn ? `<span>Last received ${lastIn}</span>` : ''}
+          ${lastOut ? `<span>Last issued ${lastOut}</span>` : ''}
+        </div>
+        <div class="avail-th-row">
+          <span>Reorder level</span>
+          <input type="number" min="0" value="${th}" data-type="${encodeURIComponent(t)}" class="thInput">
+        </div>
+      </li>
+    `;
+  }).join('')}</ul>`;
+
+  bindThumbs(box);
+
+  box.querySelectorAll('.thInput').forEach(inp=>{
+    inp.addEventListener('change', async (e)=>{
+      const type = decodeURIComponent(e.target.dataset.type);
+      let val = parseInt(e.target.value,10);
+      if(isNaN(val) || val < 0) val = DEFAULT_THRESHOLD;
+      state.thresholds[type] = val;
+      await saveData();
+      renderAvailable();
+      checkReorderAlerts();
+    });
+  });
+}
+
+// Stock for any type, including one that has been removed (it is no longer in
+// state.stocks, so it gets recalculated straight from the log).
+function stockOf(type){
+  if(type in state.stocks) return state.stocks[type];
+  let n = 0;
+  log.forEach(e=>{ if(e.type === type) n += (e.direction === 'in' ? e.qty : -e.qty); });
+  return Math.max(0, n);
+}
+
+async function removeType(type){
+  if(!state.removedTypes) state.removedTypes = [];
+  if(!state.removedTypes.includes(type)) state.removedTypes.push(type);
+  computeStocks();
+  await saveData();
+  populateTypeDropdowns();
+  renderAvailable();
+  renderTypeManager();
+  renderGuide();
+  checkReorderAlerts();
+}
+
+async function restoreType(type){
+  state.removedTypes = (state.removedTypes || []).filter(x => x !== type);
+  if(typeof state.thresholds[type] !== 'number') state.thresholds[type] = DEFAULT_THRESHOLD;
+  computeStocks();
+  await saveData();
+  populateTypeDropdowns();
+  renderAvailable();
+  renderTypeManager();
+  renderGuide();
+  checkReorderAlerts();
+}
+
+function renderTypeManager(){
+  const activeList = document.getElementById('activeTypeList');
+  const removedWrap = document.getElementById('removedTypesWrap');
+  const removedList = document.getElementById('removedTypeList');
+  const removed = state.removedTypes || [];
+  const active = allTypes();
+
+  activeList.innerHTML = active.length === 0
+    ? '<div class="empty-state">No package types left. Restore one below or add a new one.</div>'
+    : active.map(t=>`
+        <li>
+          <span class="type-name">
+            ${thumbHtml(t, true)}
+            <span>${t}</span>
+            <span class="type-tag ${isDefaultType(t) ? 'default' : 'custom'}">${isDefaultType(t) ? 'Default' : 'Custom'}</span>
+          </span>
+          <span class="type-stock">${stockOf(t)} left</span>
+          <button class="photo-btn set-photo-btn" data-type="${encodeURIComponent(t)}" title="${photos[t] ? 'Change photo' : 'Add photo'}">📷</button>
+          <button class="remove-type" data-type="${encodeURIComponent(t)}" title="Remove this type">✕</button>
+        </li>
+      `).join('');
+
+  bindThumbs(activeList);
+
+  activeList.querySelectorAll('.set-photo-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=> pickPhotoFor(decodeURIComponent(btn.dataset.type)));
+  });
+
+  activeList.querySelectorAll('.remove-type').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const type = decodeURIComponent(btn.dataset.type);
+      const qty = stockOf(type);
+      const stockWarn = qty > 0 ? ` It still shows ${qty} boxes in stock.` : '';
+      if(confirm(`Remove "${type}" from the dashboard?${stockWarn}\n\nIt will disappear from Entries, Available, Orders and reorder alerts. Old history entries stay, and you can restore it any time from Settings.`)){
+        removeType(type);
+      }
+    });
+  });
+
+  if(removed.length === 0){
+    removedWrap.style.display = 'none';
+    removedList.innerHTML = '';
+    return;
+  }
+
+  removedWrap.style.display = 'block';
+  removedList.innerHTML = removed.map(t=>`
+    <li class="removed-row">
+      <span class="type-name">
+        <span>${t}</span>
+        <span class="type-tag ${isDefaultType(t) ? 'default' : 'custom'}">${isDefaultType(t) ? 'Default' : 'Custom'}</span>
+      </span>
+      <button class="restore-type" data-type="${encodeURIComponent(t)}" title="Bring this type back">↺ Restore</button>
+    </li>
+  `).join('');
+
+  removedList.querySelectorAll('.restore-type').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      restoreType(decodeURIComponent(btn.dataset.type));
+    });
+  });
+}
+
+function renderOrderTypeList(){
+  const list = document.getElementById('orderTypeList');
+  const types = allTypes();
+  list.innerHTML = types.map(t=>`
+    <li class="order-type-row">
+      <label class="order-type-check">
+        <input type="checkbox" class="orderTypeCheckbox" value="${encodeURIComponent(t)}">
+        ${thumbHtml(t, true)}
+        <span>${t}</span>
+      </label>
+      <input type="number" min="1" placeholder="Qty" class="order-type-qty" data-type="${encodeURIComponent(t)}" style="display:none;">
+    </li>
+  `).join('');
+
+  bindThumbs(list);
+
+  list.querySelectorAll('.orderTypeCheckbox').forEach(cb=>{
+    cb.addEventListener('change', (e)=>{
+      const row = e.target.closest('.order-type-row');
+      const qtyInput = row.querySelector('.order-type-qty');
+      qtyInput.style.display = e.target.checked ? 'block' : 'none';
+      if(!e.target.checked) qtyInput.value = '';
+    });
+  });
+}
+
+function resetOrderForm(){
+  document.getElementById('orderDate').value = todayStr();
+  document.getElementById('orderBill').value = '';
+  document.getElementById('orderBillPreview').innerHTML = '';
+  document.getElementById('orderMsg').textContent = '';
+  document.getElementById('orderMsg').className = 'msg';
+  pendingOrderBillImage = null;
+  renderOrderTypeList();
+}
+
+function openOrderForm(){
+  resetOrderForm();
+  document.getElementById('orderFormWrap').style.display = 'block';
+}
+
+function closeOrderForm(){
+  document.getElementById('orderFormWrap').style.display = 'none';
+}
+
+async function handleAddOrder(){
+  const msg = document.getElementById('orderMsg');
+  const checked = Array.from(document.querySelectorAll('.orderTypeCheckbox:checked'));
+  if(checked.length === 0){
+    msg.textContent = 'Select at least one packaging type.';
+    msg.className = 'msg err';
+    return;
+  }
+
+  const items = [];
+  for(const cb of checked){
+    const type = decodeURIComponent(cb.value);
+    const row = cb.closest('.order-type-row');
+    const qtyInput = row.querySelector('.order-type-qty');
+    const qty = parseInt(qtyInput.value, 10);
+    if(!qty || qty <= 0){
+      msg.textContent = `Enter a valid quantity for "${type}".`;
+      msg.className = 'msg err';
+      qtyInput.focus();
+      return;
+    }
+    items.push({type, qty});
+  }
+
+  const dateInput = document.getElementById('orderDate');
+  const orderDate = dateInput.value || todayStr();
+
+  const order = {date: orderDate, items, ts: Date.now()};
+  if(pendingOrderBillImage) order.billImage = pendingOrderBillImage;
+
+  await addOrderEntry(order);
+
+  msg.textContent = 'Order saved.';
+  msg.className = 'msg ok';
+  renderOrdersHistory();
+  closeOrderForm();
+}
+
+function renderOrdersHistory(){
+  const box = document.getElementById('ordersHistoryContent');
+  if(orders.length === 0){
+    box.innerHTML = '<div class="empty-state">No orders yet.</div>';
+    return;
+  }
+  const visible = orders.slice(0, 30);
+  box.innerHTML = `<ul class="order-history-list">${visible.map((o, idx)=>{
+    const itemsStr = (o.items||[]).map(it=>`${it.type} × ${it.qty}`).join(', ');
+    const billBtn = o.billImage
+      ? `<button class="bill-btn" data-order-idx="${idx}">📎 View Bill</button>`
+      : '';
+    return `
+      <li class="order-history-item">
+        <div class="order-history-head">
+          <span>${fmtDate(o.date)}</span>
+          <button class="delete-order-btn" data-order-idx="${idx}" title="Delete this order">✕</button>
+        </div>
+        <div class="order-history-items">${itemsStr}</div>
+        <div class="order-history-actions">
+          <button class="bill-btn view-slip-btn" data-order-idx="${idx}">🧾 View Slip</button>
+          ${billBtn}
+        </div>
+      </li>
+    `;
+  }).join('')}</ul>`;
+
+  box.querySelectorAll('.view-slip-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const idx = parseInt(btn.dataset.orderIdx, 10);
+      const order = visible[idx];
+      if(order) openOrderSlip(order);
+    });
+  });
+
+  box.querySelectorAll('.bill-btn[data-order-idx]:not(.view-slip-btn)').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const idx = parseInt(btn.dataset.orderIdx, 10);
+      const order = visible[idx];
+      if(order && order.billImage) openBillModal(order.billImage);
+    });
+  });
+
+  box.querySelectorAll('.delete-order-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const idx = parseInt(btn.dataset.orderIdx, 10);
+      const order = visible[idx];
+      if(!order) return;
+      if(confirm('Delete this order? This cannot be undone.')){
+        deleteOrderEntry(order.id);
+      }
+    });
+  });
+}
+
+function openOrderSlip(order){
+  const itemsRows = (order.items||[]).map(it=>`
+    <tr><td>${it.type}</td><td>${it.qty}</td></tr>
+  `).join('');
+  const billHtml = order.billImage
+    ? `<div class="slip-bill"><div class="sub-label">Bill Photo</div><img src="${order.billImage}" alt="Bill photo"></div>`
+    : '';
+  document.getElementById('slipContent').innerHTML = `
+    <div class="slip-header">
+      <h2>Packaging Order Slip</h2>
+      <p>Order Date: ${fmtDate(order.date)}</p>
+    </div>
+    <table class="slip-table">
+      <thead><tr><th>Packaging Type</th><th>Quantity</th></tr></thead>
+      <tbody>${itemsRows}</tbody>
+    </table>
+    ${billHtml}
+    <div class="slip-footer">Generated from Packaging Inventory Dashboard</div>
+  `;
+  document.getElementById('orderSlipModal').classList.add('show');
+}
+
+function closeOrderSlipModal(){
+  document.getElementById('orderSlipModal').classList.remove('show');
+}
+
+async function handleAddType(){
+  const input = document.getElementById('newTypeName');
+  const msg = document.getElementById('typeMsg');
+  const raw = input.value.trim();
+  if(!raw){
+    msg.textContent = 'Enter a package type name.';
+    msg.className = 'msg err';
+    return;
+  }
+  const match = everyType().find(t=>t.toLowerCase() === raw.toLowerCase());
+  if(match){
+    if((state.removedTypes || []).includes(match)){
+      await restoreType(match);
+      input.value = '';
+      msg.textContent = `"${match}" was in the removed list — it has been restored.`;
+      msg.className = 'msg ok';
+      return;
+    }
+    msg.textContent = 'This package type already exists.';
+    msg.className = 'msg err';
+    return;
+  }
+  state.customTypes.push(raw);
+  state.thresholds[raw] = DEFAULT_THRESHOLD;
+  computeStocks();
+  await saveData();
+
+  if(pendingTypePhoto){
+    await savePhoto(raw, pendingTypePhoto);
+    pendingTypePhoto = null;
+    document.getElementById('newTypePhoto').value = '';
+    document.getElementById('newTypePhotoPreview').innerHTML = '';
+  }
+
+  input.value = '';
+  msg.textContent = `"${raw}" added.`;
+  msg.className = 'msg ok';
+  populateTypeDropdowns();
+  renderAvailable();
+  renderTypeManager();
+  renderGuide();
+}
+
+async function handleAdd(){
+  const type = document.getElementById('addType').value;
+  const qtyRaw = document.getElementById('addQty').value;
+  const qty = parseInt(qtyRaw,10);
+  const dateInput = document.getElementById('addDate');
+  const receivingDate = dateInput.value || todayStr();
+  const msg = document.getElementById('addMsg');
+  if(!qty || qty <= 0){
+    msg.textContent = 'Enter a valid quantity (1 or more).';
+    msg.className = 'msg err';
+    return;
+  }
+  const entry = {type, direction: 'in', date: receivingDate, qty, ts: Date.now()};
+  await addLogEntry(entry); // this also recomputes state.stocks from the log
+  document.getElementById('addQty').value = '';
+  dateInput.value = '';
+  msg.textContent = `${qty} boxes added to "${type}".`;
+  msg.className = 'msg ok';
+  renderHistory();
+  renderAvailable();
+  checkReorderAlerts();
+}
+
+async function handleUse(){
+  const type = document.getElementById('useType').value;
+  const qtyRaw = document.getElementById('useQty').value;
+  const qty = parseInt(qtyRaw,10);
+  const dateInput = document.getElementById('useDate');
+  const issueDate = dateInput.value || todayStr();
+  const msg = document.getElementById('useMsg');
+  if(!qty || qty <= 0){
+    msg.textContent = 'Enter a valid quantity (1 or more).';
+    msg.className = 'msg err';
+    return;
+  }
+  const current = state.stocks[type]||0;
+  const actualUsed = Math.min(qty, current);
+  await addLogEntry({type, direction: 'out', date: issueDate, qty: actualUsed, ts: Date.now()}); // recomputes state.stocks
+  document.getElementById('useQty').value = '';
+  dateInput.value = '';
+  if(actualUsed < qty){
+    msg.textContent = `Only ${actualUsed} were in stock, so only that many were removed.`;
+    msg.className = 'msg err';
+  } else {
+    msg.textContent = `${qty} boxes removed from "${type}".`;
+    msg.className = 'msg ok';
+  }
+  renderHistory();
+  renderAvailable();
+  checkReorderAlerts();
+}
+
+function showSection(section){
+  currentSection = section;
+  document.querySelectorAll('.nav-btn').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.section === section);
+  });
+  document.querySelectorAll('.section').forEach(sec=>{
+    sec.classList.toggle('active', sec.classList.contains(section + '-section'));
+  });
+}
+
+(async function init(){
+  const user = await ensureAuth();
+  if(!user){
+    document.getElementById('navContent').innerHTML =
+      '<div class="empty-state">Could not connect securely. Please refresh, or check that Anonymous sign-in is enabled in Firebase Authentication.</div>';
+    connError('Could not sign in to Firebase. Check that Anonymous sign-in is enabled.');
+    return;
+  }
+
+  try{
+    await loadData();
+    await loadOrders();
+    await loadPhotos();
+  }catch(err){
+    console.error('Initial load failed', err);
+    connError('Could not load the packaging data: ' + (err && err.message ? err.message : err));
+    return;
+  }
+  populateTypeDropdowns();
+  renderHistory();
+  renderAvailable();
+  renderTypeManager();
+  renderOrdersHistory();
+  renderGuide();
+  renderTypePreviews();
+
+  document.getElementById('addDate').value = todayStr();
+  document.getElementById('useDate').value = todayStr();
+  setupOrderBillInput();
+  setupTypePhotoInput();
+
+  document.getElementById('addType').addEventListener('change', renderTypePreviews);
+  document.getElementById('useType').addEventListener('change', renderTypePreviews);
+  document.getElementById('guideSearch').addEventListener('input', (e)=>{
+    guideQuery = e.target.value;
+    renderGuide();
+  });
+
+  document.getElementById('addBtn').onclick = handleAdd;
+  document.getElementById('useBtn').onclick = handleUse;
+  document.getElementById('addTypeBtn').onclick = handleAddType;
+  document.getElementById('newTypeName').addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter') handleAddType();
+  });
+
+  document.getElementById('availSearch').addEventListener('input', (e)=>{
+    availQuery = e.target.value;
+    renderAvailable();
+  });
+  document.getElementById('availSort').addEventListener('change', (e)=>{
+    availSort = e.target.value;
+    renderAvailable();
+  });
+
+  document.getElementById('openOrderFormBtn').onclick = openOrderForm;
+  document.getElementById('cancelOrderBtn').onclick = closeOrderForm;
+  document.getElementById('saveOrderBtn').onclick = handleAddOrder;
+
+  document.getElementById('billModalClose').onclick = closeBillModal;
+  document.getElementById('billModal').addEventListener('click', (e)=>{
+    if(e.target.id === 'billModal') closeBillModal();
+  });
+
+  document.getElementById('reorderModalClose').onclick = closeReorderModal;
+  document.getElementById('reorderModal').addEventListener('click', (e)=>{
+    if(e.target.id === 'reorderModal') closeReorderModal();
+  });
+
+  document.getElementById('orderSlipModalClose').onclick = closeOrderSlipModal;
+  document.getElementById('orderSlipModal').addEventListener('click', (e)=>{
+    if(e.target.id === 'orderSlipModal') closeOrderSlipModal();
+  });
+  document.getElementById('printSlipBtn').onclick = ()=> window.print();
+
+  document.querySelectorAll('.nav-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=> showSection(btn.dataset.section));
+  });
+  showSection('entries');
+
+  // Everything is rendered — lift the overlay.
+  markConnected();
+
+  checkReorderAlerts();
+})();
+</script>
+</body>
+</html>
